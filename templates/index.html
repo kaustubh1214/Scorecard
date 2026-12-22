@@ -5,10 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Scorecard PDF Downloader — Bulk download scorecards from iiiexams.org">
     <title>Scorecard PDF Downloader</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        /* Fonts are served by the app itself (static/fonts), not by Google */
+        @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url(/static/fonts/ibmplexmono-400.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+        @font-face { font-family: 'IBM Plex Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url(/static/fonts/ibmplexmono-500.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+        @font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 400; font-stretch: 100%; font-display: swap; src: url(/static/fonts/ibmplexsans-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+        @font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 500; font-stretch: 100%; font-display: swap; src: url(/static/fonts/ibmplexsans-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+        @font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 600; font-stretch: 100%; font-display: swap; src: url(/static/fonts/ibmplexsans-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+        @font-face { font-family: 'IBM Plex Sans'; font-style: normal; font-weight: 700; font-stretch: 100%; font-display: swap; src: url(/static/fonts/ibmplexsans-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
         /* ================================================================
            Design System — HDFC Life Theme
            ================================================================ */
@@ -788,10 +792,25 @@
             .completion-path { margin-top: var(--space-2); padding: var(--space-1) var(--space-3); }
             .failed-section { margin-top: var(--space-3); }
         }
+        /* Former inline styles. Id rules keep the same priority the inline styles had. */
+        #iconSprite { display: none; }
+        #logoWordmark { display: flex; align-items: baseline; gap: 6px; }
+        #logoWordHdfc, #logoWordLife { font-size: 1.1rem; font-weight: 700; }
+        #logoWordHdfc { color: white; }
+        #logoWordLife { color: #4a90d9; }
+        #headerTitleBlock { border-left-color: rgba(255,255,255,0.2); }
+        #uploadStrokePath { stroke: #ed1c24; }
+        #cardHeadRow { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-5); }
+        #cardTitleStep2 { margin-bottom: 0; }
+        #statusDash { margin-left: auto; color: var(--color-text-muted); }
+        #progressBlock { margin-top: var(--space-4); }
+        #progressLabel { display: block; margin-bottom: var(--space-3); font-size: 0.7rem; color: var(--color-text-muted); }
+        #statProcessed { color: var(--hdfc-red); }
+        #failedHeading { font-size: 0.8rem; font-weight: 600; color: var(--color-danger); margin-bottom: var(--space-2); }
     </style>
 </head>
 <body>
-    <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <svg xmlns="http://www.w3.org/2000/svg" id="iconSprite">
         <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></symbol>
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
         <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8z"/></symbol>
@@ -818,8 +837,8 @@
                     <!-- Red gradient square with white diamond cutout -->
                     <defs>
                         <linearGradient id="redGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" style="stop-color:#ed1c24;stop-opacity:1" />
-                            <stop offset="100%" style="stop-color:#8b1a1a;stop-opacity:1" />
+                            <stop offset="0%" stop-color="#ed1c24" stop-opacity="1" />
+                            <stop offset="100%" stop-color="#8b1a1a" stop-opacity="1" />
                         </linearGradient>
                     </defs>
                     <!-- Outer dark red triangle (bottom-left) -->
@@ -830,13 +849,13 @@
                     <rect x="65" y="65" width="70" height="70" fill="white" rx="2"/>
                 </svg>
                 <div class="header-title-block">
-                    <div style="display:flex; align-items:baseline; gap:6px;">
-                        <span style="font-size:1.1rem; font-weight:700; color:white;">HDFC</span>
-                        <span style="font-size:1.1rem; font-weight:700; color:#4a90d9;">Life</span>
+                    <div id="logoWordmark">
+                        <span id="logoWordHdfc">HDFC</span>
+                        <span id="logoWordLife">Life</span>
                     </div>
                 </div>
             </div>
-            <div class="header-title-block" style="border-left-color: rgba(255,255,255,0.2);">
+            <div class="header-title-block" id="headerTitleBlock">
                 <span class="header-app-name">Scorecard Download Suite</span>
                 <span class="header-app-sub">Enterprise Automation · Powered by iiiexams.org</span>
             </div>
@@ -865,7 +884,7 @@
                 <button type="button" class="upload-zone" id="uploadZone" aria-label="Click or drag to upload CSV file">
                     <span class="upload-icon">
                         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M12 16V4m0 0L8 8m4-4l4 4M4 14v4a2 2 0 002 2h12a2 2 0 002-2v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" style="stroke: #ed1c24;"/>
+                            <path d="M12 16V4m0 0L8 8m4-4l4 4M4 14v4a2 2 0 002 2h12a2 2 0 002-2v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" id="uploadStrokePath"/>
                         </svg>
                     </span>
                     <span class="upload-text">
@@ -903,8 +922,8 @@
 
             <!-- RIGHT: Progress -->
             <section class="card">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-5);">
-                    <h2 class="card-title" style="margin-bottom:0;">
+                <div id="cardHeadRow">
+                    <h2 class="card-title" id="cardTitleStep2">
                         <span class="step-badge">2</span>
                         Progress
                     </h2>
@@ -926,12 +945,12 @@
                     <div class="current-status" id="currentStatus">
                         <div class="spinner"></div>
                         <span id="statusText">Currently processing</span>
-                        <span style="margin-left:auto; color:var(--color-text-muted);">—</span>
+                        <span id="statusDash">—</span>
                     </div>
                 </div>
 
-                <div style="margin-top:var(--space-4);">
-                    <span class="progress-label" id="progressLabel" style="display:block; margin-bottom:var(--space-3); font-size:0.7rem; color:var(--color-text-muted);">0 / 0 records</span>
+                <div id="progressBlock">
+                    <span class="progress-label" id="progressLabel">0 / 0 records</span>
                     <div class="stats-grid">
                         <div class="stat-card">
                             <div class="stat-label">Total</div>
@@ -939,7 +958,7 @@
                         </div>
                         <div class="stat-card">
                             <div class="stat-label">Processed</div>
-                            <div class="stat-value" id="statProcessed" style="color:var(--hdfc-red);">0</div>
+                            <div class="stat-value" id="statProcessed">0</div>
                         </div>
                         <div class="stat-card">
                             <div class="stat-label">Success</div>
@@ -962,7 +981,7 @@
 
                 <!-- Failed Records -->
                 <div class="failed-section" id="failedSection">
-                    <h3 style="font-size: 0.8rem; font-weight: 600; color: var(--color-danger); margin-bottom: var(--space-2);">
+                    <h3 id="failedHeading">
                         <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg> Failed Records
                     </h3>
                     <ul class="failed-list" id="failedList"></ul>

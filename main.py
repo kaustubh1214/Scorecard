@@ -10,9 +10,12 @@ Version: 1.0.0
 """
 
 import asyncio
+import base64
 import csv
+import hashlib
 import io
 import logging
+import mimetypes
 import os
 import re
 import shutil
@@ -1647,6 +1650,77 @@ app.add_middleware(
 
 
 # ---------------------------------------------------------------------------
+# Browser security headers
+# ---------------------------------------------------------------------------
+SECURITY_HEADERS = [
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-frame-options", b"DENY"),
+    (b"referrer-policy", b"no-referrer"),
+    (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+    (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
+]
+# Used for every response except the main page, which gets its own stricter policy.
+DEFAULT_CSP = b"frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+
+class SecurityHeadersMiddleware:
+    """Adds the standard browser security headers to every response."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message: Any) -> None:
+            if message["type"] == "http.response.start":
+                headers = message.setdefault("headers", [])
+                present = {name.lower() for name, _ in headers}
+                headers.extend(item for item in SECURITY_HEADERS if item[0] not in present)
+                if b"content-security-policy" not in present:
+                    headers.append((b"content-security-policy", DEFAULT_CSP))
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeadersMiddleware)
+
+
+def _inline_hashes(html: str, tag: str) -> str:
+    """CSP hashes for the page's own inline <script> / <style> blocks."""
+    sources = []
+    for match in re.finditer(rf"<{tag}(?![^>]*\bsrc=)[^>]*>(.*?)</{tag}>", html, re.S):
+        digest = hashlib.sha256(match.group(1).encode("utf-8")).digest()
+        sources.append("'sha256-" + base64.b64encode(digest).decode("ascii") + "'")
+    return " ".join(sources)
+
+
+def page_content_security_policy(html: str) -> str:
+    """Only the page's own files and its own inline blocks may run or load."""
+    return "; ".join([
+        "default-src 'self'",
+        "script-src 'self' " + _inline_hashes(html, "script"),
+        "style-src 'self' " + _inline_hashes(html, "style"),
+        "img-src 'self'",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ])
+
+
+_static_dir = resource_dir() / "static"
+mimetypes.add_type("font/woff2", ".woff2")  # Windows may not know this type
+if _static_dir.is_dir():
+    app.mount("/static", StaticFiles(directory=_static_dir), name="static")
+
+
+# ---------------------------------------------------------------------------
 # API Endpoints
 # ---------------------------------------------------------------------------
 @app.get("/", response_class=HTMLResponse)
@@ -1655,7 +1729,8 @@ async def serve_frontend() -> HTMLResponse:
     html_path = resource_dir() / "templates" / "index.html"
     if not html_path.exists():
         raise HTTPException(status_code=500, detail="Frontend not found.")
-    return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
+    html = html_path.read_text(encoding="utf-8")
+    return HTMLResponse(content=html, headers={"Content-Security-Policy": page_content_security_policy(html)})
 
 
 @app.post("/upload-csv", response_model=UploadResponse)
